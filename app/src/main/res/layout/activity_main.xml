@@ -183,7 +183,7 @@
                 app:icon="@drawable/ic_settings_gear" />
         </LinearLayout>
 
-        <!-- 7. 3 Realtime Sliders -->
+        <!-- 7. Handle Appearance (Realtime) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -191,11 +191,123 @@
             android:text="@string/section_appearance"
             android:textAppearance="?attr/textAppearanceTitleSmall" />
 
+        <!-- Shape Selector (Straight | Curved) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/label_shape"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/toggleShape"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnShapeStraight"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/shape_straight" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnShapeCurved"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/shape_curved" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <!-- 4 Color Presets -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/label_color"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnColorLight"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="@string/color_light"
+                android:textColor="#1E293B"
+                android:textSize="12sp"
+                app:backgroundTint="@color/swatch_light" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnColorDark"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="@string/color_dark"
+                android:textColor="#F8FAFC"
+                android:textSize="12sp"
+                app:backgroundTint="@color/swatch_dark" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnColorCyan"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="@string/color_cyan"
+                android:textColor="#0F172A"
+                android:textSize="12sp"
+                app:backgroundTint="@color/swatch_cyan" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnColorAmber"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="@string/color_amber"
+                android:textColor="#0F172A"
+                android:textSize="12sp"
+                app:backgroundTint="@color/swatch_amber" />
+        </LinearLayout>
+
+        <!-- Sliders -->
         <TextView
             android:id="@+id/tvThicknessLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="14dp"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <com.google.android.material.slider.Slider
@@ -204,7 +316,7 @@
             android:layout_height="wrap_content"
             android:stepSize="1.0"
             android:valueFrom="3.0"
-            android:valueTo="10.0" />
+            android:valueTo="20.0" />
 
         <TextView
             android:id="@+id/tvHeightLabel"
@@ -235,6 +347,21 @@
             android:stepSize="5.0"
             android:valueFrom="0.0"
             android:valueTo="90.0" />
+
+        <TextView
+            android:id="@+id/tvDragHoldLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/sliderDragHold"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="25.0"
+            android:valueFrom="200.0"
+            android:valueTo="550.0" />
 
         <!-- 8. Utility Row -->
         <LinearLayout

@@ -3,6 +3,7 @@ package io.github.edgevolume.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,6 +25,8 @@ import io.github.edgevolume.R
 import io.github.edgevolume.core.ServiceState
 import io.github.edgevolume.core.ServiceStateHolder
 import io.github.edgevolume.data.DoubleTapMode
+import io.github.edgevolume.data.HandleColor
+import io.github.edgevolume.data.HandleShape
 import io.github.edgevolume.data.HapticMode
 import io.github.edgevolume.data.PrefsRepository
 import io.github.edgevolume.service.OverlayTriggerService
@@ -40,12 +43,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchKeepAboveKeyboard: MaterialSwitch
     private lateinit var toggleHapticMode: MaterialButtonToggleGroup
     private lateinit var btnHapticGear: MaterialButton
+    private lateinit var toggleShape: MaterialButtonToggleGroup
+    private lateinit var btnColorLight: MaterialButton
+    private lateinit var btnColorDark: MaterialButton
+    private lateinit var btnColorCyan: MaterialButton
+    private lateinit var btnColorAmber: MaterialButton
     private lateinit var tvThicknessLabel: TextView
     private lateinit var sliderThickness: Slider
     private lateinit var tvHeightLabel: TextView
     private lateinit var sliderHeight: Slider
     private lateinit var tvOpacityLabel: TextView
     private lateinit var sliderOpacity: Slider
+    private lateinit var tvDragHoldLabel: TextView
+    private lateinit var sliderDragHold: Slider
     private lateinit var btnResetPosition: MaterialButton
     private lateinit var btnBatterySettings: MaterialButton
 
@@ -107,12 +117,19 @@ class MainActivity : AppCompatActivity() {
         switchKeepAboveKeyboard = findViewById(R.id.switchKeepAboveKeyboard)
         toggleHapticMode = findViewById(R.id.toggleHapticMode)
         btnHapticGear = findViewById(R.id.btnHapticGear)
+        toggleShape = findViewById(R.id.toggleShape)
+        btnColorLight = findViewById(R.id.btnColorLight)
+        btnColorDark = findViewById(R.id.btnColorDark)
+        btnColorCyan = findViewById(R.id.btnColorCyan)
+        btnColorAmber = findViewById(R.id.btnColorAmber)
         tvThicknessLabel = findViewById(R.id.tvThicknessLabel)
         sliderThickness = findViewById(R.id.sliderThickness)
         tvHeightLabel = findViewById(R.id.tvHeightLabel)
         sliderHeight = findViewById(R.id.sliderHeight)
         tvOpacityLabel = findViewById(R.id.tvOpacityLabel)
         sliderOpacity = findViewById(R.id.sliderOpacity)
+        tvDragHoldLabel = findViewById(R.id.tvDragHoldLabel)
+        sliderDragHold = findViewById(R.id.sliderDragHold)
         btnResetPosition = findViewById(R.id.btnResetPosition)
         btnBatterySettings = findViewById(R.id.btnBatterySettings)
     }
@@ -141,6 +158,14 @@ class MainActivity : AppCompatActivity() {
         toggleHapticMode.check(hapticBtnId)
         btnHapticGear.isEnabled = prefs.hapticMode == HapticMode.CUSTOM
 
+        val shapeBtnId = when (prefs.handleShape) {
+            HandleShape.STRAIGHT -> R.id.btnShapeStraight
+            HandleShape.CURVED -> R.id.btnShapeCurved
+        }
+        toggleShape.check(shapeBtnId)
+
+        renderColorSelection(prefs.handleColor)
+
         sliderThickness.value = prefs.handleThicknessDp.toFloat()
         tvThicknessLabel.text = getString(R.string.label_thickness, prefs.handleThicknessDp)
 
@@ -149,6 +174,9 @@ class MainActivity : AppCompatActivity() {
 
         sliderOpacity.value = prefs.handleOpacityPercent.toFloat()
         tvOpacityLabel.text = getString(R.string.label_opacity, prefs.handleOpacityPercent)
+
+        sliderDragHold.value = prefs.dragHoldMs.toFloat()
+        tvDragHoldLabel.text = getString(R.string.label_drag_hold, prefs.dragHoldMs)
 
         suppressListeners = false
     }
@@ -213,6 +241,27 @@ class MainActivity : AppCompatActivity() {
             showCustomHapticsDialog()
         }
 
+        toggleShape.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (suppressListeners || !isChecked) return@addOnButtonCheckedListener
+            prefs.handleShape = when (checkedId) {
+                R.id.btnShapeStraight -> HandleShape.STRAIGHT
+                else -> HandleShape.CURVED
+            }
+            notifyServiceConfigChanged()
+        }
+
+        fun bindColorPreset(button: MaterialButton, color: HandleColor) {
+            button.setOnClickListener {
+                prefs.handleColor = color
+                renderColorSelection(color)
+                notifyServiceConfigChanged()
+            }
+        }
+        bindColorPreset(btnColorLight, HandleColor.LIGHT)
+        bindColorPreset(btnColorDark, HandleColor.DARK)
+        bindColorPreset(btnColorCyan, HandleColor.CYAN)
+        bindColorPreset(btnColorAmber, HandleColor.AMBER)
+
         sliderThickness.addOnChangeListener { _, value, fromUser ->
             val dp = value.toInt()
             tvThicknessLabel.text = getString(R.string.label_thickness, dp)
@@ -240,6 +289,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        sliderDragHold.addOnChangeListener { _, value, fromUser ->
+            val ms = value.toInt()
+            tvDragHoldLabel.text = getString(R.string.label_drag_hold, ms)
+            if (fromUser) {
+                prefs.dragHoldMs = ms
+            }
+        }
+
         btnResetPosition.setOnClickListener {
             prefs.resetPositions()
             notifyServiceConfigChanged()
@@ -252,6 +309,24 @@ class MainActivity : AppCompatActivity() {
             }
             startActivity(intent)
         }
+    }
+
+    private fun renderColorSelection(selected: HandleColor) {
+        val density = resources.displayMetrics.density
+        val selectedStrokePx = (3f * density).toInt()
+        val normalStrokePx = (1f * density).toInt()
+        val selectedColor = ContextCompat.getColor(this, R.color.accent_blue)
+        val normalColor = ContextCompat.getColor(this, R.color.status_stopped)
+
+        fun applySwatch(btn: MaterialButton, isSelected: Boolean) {
+            btn.strokeWidth = if (isSelected) selectedStrokePx else normalStrokePx
+            btn.strokeColor = ColorStateList.valueOf(if (isSelected) selectedColor else normalColor)
+        }
+
+        applySwatch(btnColorLight, selected == HandleColor.LIGHT)
+        applySwatch(btnColorDark, selected == HandleColor.DARK)
+        applySwatch(btnColorCyan, selected == HandleColor.CYAN)
+        applySwatch(btnColorAmber, selected == HandleColor.AMBER)
     }
 
     private fun showCustomHapticsDialog() {

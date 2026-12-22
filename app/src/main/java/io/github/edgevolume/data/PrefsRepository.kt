@@ -23,6 +23,14 @@ enum class HapticTrigger {
     LOCATE
 }
 
+enum class HandleShape {
+    STRAIGHT, CURVED
+}
+
+enum class HandleColor {
+    LIGHT, DARK, CYAN, AMBER
+}
+
 class PrefsRepository(context: Context) {
 
     private val prefs: SharedPreferences =
@@ -94,9 +102,23 @@ class PrefsRepository(context: Context) {
         get() = prefs.getBoolean(KEY_HAPTIC_LOCATE, true)
         set(value) = prefs.edit().putBoolean(KEY_HAPTIC_LOCATE, value).apply()
 
+    var handleShape: HandleShape
+        get() {
+            val raw = prefs.getString(KEY_HANDLE_SHAPE, HandleShape.CURVED.name)
+            return HandleShape.entries.firstOrNull { it.name == raw } ?: HandleShape.CURVED
+        }
+        set(value) = prefs.edit().putString(KEY_HANDLE_SHAPE, value.name).apply()
+
+    var handleColor: HandleColor
+        get() {
+            val raw = prefs.getString(KEY_HANDLE_COLOR, HandleColor.LIGHT.name)
+            return HandleColor.entries.firstOrNull { it.name == raw } ?: HandleColor.LIGHT
+        }
+        set(value) = prefs.edit().putString(KEY_HANDLE_COLOR, value.name).apply()
+
     var handleThicknessDp: Int
-        get() = prefs.getInt(KEY_THICKNESS_DP, DEFAULT_THICKNESS_DP).coerceIn(3, 10)
-        set(value) = prefs.edit().putInt(KEY_THICKNESS_DP, value.coerceIn(3, 10)).apply()
+        get() = prefs.getInt(KEY_THICKNESS_DP, DEFAULT_THICKNESS_DP).coerceIn(3, 20)
+        set(value) = prefs.edit().putInt(KEY_THICKNESS_DP, value.coerceIn(3, 20)).apply()
 
     var handleHeightDp: Int
         get() = prefs.getInt(KEY_HEIGHT_DP, DEFAULT_HEIGHT_DP).coerceIn(40, 84)
@@ -105,6 +127,10 @@ class PrefsRepository(context: Context) {
     var handleOpacityPercent: Int
         get() = prefs.getInt(KEY_OPACITY_PERCENT, DEFAULT_OPACITY_PERCENT).coerceIn(0, 90)
         set(value) = prefs.edit().putInt(KEY_OPACITY_PERCENT, value.coerceIn(0, 90)).apply()
+
+    var dragHoldMs: Int
+        get() = prefs.getInt(KEY_DRAG_HOLD_MS, DEFAULT_DRAG_HOLD_MS).coerceIn(200, 550)
+        set(value) = prefs.edit().putInt(KEY_DRAG_HOLD_MS, value.coerceIn(200, 550)).apply()
 
     var serviceShouldRun: Boolean
         get() = prefs.getBoolean(KEY_SERVICE_SHOULD_RUN, false)
@@ -220,17 +246,21 @@ class PrefsRepository(context: Context) {
         private const val KEY_HAPTIC_TAP_TO_DOCK = "haptic_tap_to_dock"
         private const val KEY_HAPTIC_LOCATE = "haptic_locate"
 
+        private const val KEY_HANDLE_SHAPE = "handle_shape"
+        private const val KEY_HANDLE_COLOR = "handle_color"
         private const val KEY_THICKNESS_DP = "handle_thickness_dp"
         private const val KEY_HEIGHT_DP = "handle_height_dp"
         private const val KEY_OPACITY_PERCENT = "handle_opacity_percent"
+        private const val KEY_DRAG_HOLD_MS = "drag_hold_ms"
 
         private const val KEY_SERVICE_SHOULD_RUN = "service_should_run"
         private const val KEY_SERVICE_PAUSED = "service_paused"
 
         const val DEFAULT_Y_RATIO = 0.35f
-        const val DEFAULT_THICKNESS_DP = 5
+        const val DEFAULT_THICKNESS_DP = 6
         const val DEFAULT_HEIGHT_DP = 56
         const val DEFAULT_OPACITY_PERCENT = 25
+        const val DEFAULT_DRAG_HOLD_MS = 300
 
         const val PORTRAIT_MIN_Y = 0.12f
         const val PORTRAIT_SAFE_MAX_Y = 0.60f

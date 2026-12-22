@@ -12,9 +12,12 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import io.github.edgevolume.data.EdgeSide
+import io.github.edgevolume.data.HandleColor
+import io.github.edgevolume.data.HandleShape
 import io.github.edgevolume.data.PrefsRepository
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 
 class EdgeHandleView(
     context: Context,
@@ -27,7 +30,8 @@ class EdgeHandleView(
 ) : View(context) {
 
     private val density = resources.displayMetrics.density
-    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private val tapTouchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    private val dragHoldSlop = tapTouchSlop * 2.0f
     private val handler = Handler(Looper.getMainLooper())
 
     private var currentSide: EdgeSide = EdgeSide.RIGHT
@@ -40,7 +44,8 @@ class EdgeHandleView(
 
     private var downRawX = 0f
     private var downRawY = 0f
-    private var touchMovedBeyondSlop = false
+    private var movedBeyondTapSlop = false
+    private var movedBeyondDragSlop = false
     private var lastTapTimestamp = 0L
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -53,7 +58,7 @@ class EdgeHandleView(
     private val pillRect = RectF()
 
     private val longPressRunnable = Runnable {
-        if (!touchMovedBeyondSlop) {
+        if (!movedBeyondDragSlop) {
             isDragMode = true
             isTouchBrightened = false
             onDragUnlock()
@@ -128,7 +133,11 @@ class EdgeHandleView(
 
     private fun visualThicknessPx(): Float {
         val baseDp = prefs.handleThicknessDp.toFloat()
-        val effectiveDp = if (isDragMode || isLocateMode) max(10f, baseDp * 2f) else baseDp
+        val effectiveDp = if (isDragMode || isLocateMode) {
+            max(12f, min(26f, baseDp + 4f))
+        } else {
+            baseDp
+        }
         return effectiveDp * density
     }
 
@@ -137,7 +146,7 @@ class EdgeHandleView(
     private fun verticalPaddingPx(): Int = (VERTICAL_HITBOX_PAD_DP * density).toInt()
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val w = max(hitboxWidthPx(), (visualThicknessPx() + 4f * density).toInt())
+        val w = max(hitboxWidthPx(), (visualThicknessPx() + 6f * density).toInt())
         val h = visualHeightPx() + verticalPaddingPx() * 2
         setMeasuredDimension(w, h)
     }
@@ -149,37 +158,92 @@ class EdgeHandleView(
         val pillHeight = visualHeightPx().toFloat()
         val top = (height - pillHeight) / 2f
         val bottom = top + pillHeight
-
-        val left: Float
-        val right: Float
-        val radii: FloatArray
-        val corner = pillWidth / 2f
-
-        if (currentSide == EdgeSide.LEFT) {
-            left = 0f
-            right = pillWidth
-            radii = floatArrayOf(0f, 0f, corner, corner, corner, corner, 0f, 0f)
-        } else {
-            left = width - pillWidth
-            right = width.toFloat()
-            radii = floatArrayOf(corner, corner, 0f, 0f, 0f, 0f, corner, corner)
-        }
+        val midY = (top + bottom) / 2f
 
         if (isDragMode || isLocateMode || isLandingFlash) {
-            // High-contrast accent fill (#38BDF8 cyan + white stroke)
-            fillPaint.color = Color.parseColor("#F538BDF8")
+            // High-contrast accent fill so Drag/Locate/Landing always pops
+            fillPaint.color = if (prefs.handleColor == HandleColor.CYAN) {
+                Color.parseColor("#F5F59E0B")
+            } else {
+                Color.parseColor("#F538BDF8")
+            }
             strokePaint.color = Color.WHITE
             strokePaint.strokeWidth = 1.5f * density
         } else {
-            // Dual-tone dark-translucent fill + subtle light stroke
-            fillPaint.color = Color.parseColor("#B30F172A")
-            strokePaint.color = Color.parseColor("#88F8FAFC")
-            strokePaint.strokeWidth = 1.0f * density
+            when (prefs.handleColor) {
+                HandleColor.LIGHT -> {
+                    fillPaint.color = Color.parseColor("#DDE0E0E0")
+                    strokePaint.color = Color.parseColor("#881E293B")
+                }
+                HandleColor.DARK -> {
+                    fillPaint.color = Color.parseColor("#B30F172A")
+                    strokePaint.color = Color.parseColor("#88F8FAFC")
+                }
+                HandleColor.CYAN -> {
+                    fillPaint.color = Color.parseColor("#CC38BDF8")
+                    strokePaint.color = Color.parseColor("#AAFFFFFF")
+                }
+                HandleColor.AMBER -> {
+                    fillPaint.color = Color.parseColor("#CCF59E0B")
+                    strokePaint.color = Color.parseColor("#AAFFFFFF")
+                }
+            }
+            strokePaint.strokeWidth = 1.1f * density
         }
 
-        pillRect.set(left, top, right, bottom)
         pillPath.reset()
-        pillPath.addRoundRect(pillRect, radii, Path.Direction.CW)
+        when (prefs.handleShape) {
+            HandleShape.STRAIGHT -> {
+                val left: Float
+                val right: Float
+                val radii: FloatArray
+                val corner = pillWidth / 2f
+                if (currentSide == EdgeSide.LEFT) {
+                    left = 0f
+                    right = pillWidth
+                    radii = floatArrayOf(0f, 0f, corner, corner, corner, corner, 0f, 0f)
+                } else {
+                    left = width - pillWidth
+                    right = width.toFloat()
+                    radii = floatArrayOf(corner, corner, 0f, 0f, 0f, 0f, corner, corner)
+                }
+                pillRect.set(left, top, right, bottom)
+                pillPath.addRoundRect(pillRect, radii, Path.Direction.CW)
+            }
+
+            HandleShape.CURVED -> {
+                if (currentSide == EdgeSide.LEFT) {
+                    val edgeX = 0f
+                    pillPath.moveTo(edgeX, top)
+                    pillPath.cubicTo(
+                        pillWidth * 0.15f, top + pillHeight * 0.15f,
+                        pillWidth, midY - pillHeight * 0.22f,
+                        pillWidth, midY
+                    )
+                    pillPath.cubicTo(
+                        pillWidth, midY + pillHeight * 0.22f,
+                        pillWidth * 0.15f, bottom - pillHeight * 0.15f,
+                        edgeX, bottom
+                    )
+                    pillPath.close()
+                } else {
+                    val edgeX = width.toFloat()
+                    val tipX = edgeX - pillWidth
+                    pillPath.moveTo(edgeX, top)
+                    pillPath.cubicTo(
+                        edgeX - pillWidth * 0.15f, top + pillHeight * 0.15f,
+                        tipX, midY - pillHeight * 0.22f,
+                        tipX, midY
+                    )
+                    pillPath.cubicTo(
+                        tipX, midY + pillHeight * 0.22f,
+                        edgeX - pillWidth * 0.15f, bottom - pillHeight * 0.15f,
+                        edgeX, bottom
+                    )
+                    pillPath.close()
+                }
+            }
+        }
 
         canvas.drawPath(pillPath, fillPaint)
         canvas.drawPath(pillPath, strokePaint)
@@ -190,7 +254,8 @@ class EdgeHandleView(
             MotionEvent.ACTION_DOWN -> {
                 downRawX = event.rawX
                 downRawY = event.rawY
-                touchMovedBeyondSlop = false
+                movedBeyondTapSlop = false
+                movedBeyondDragSlop = false
                 isDragMode = false
 
                 // Briefly brighten on touch if idle opacity is low/0%
@@ -198,15 +263,18 @@ class EdgeHandleView(
                 isTouchBrightened = true
                 applyAlphaAndInvalidate()
 
-                handler.postDelayed(longPressRunnable, LONG_PRESS_TIMEOUT_MS)
+                handler.postDelayed(longPressRunnable, prefs.dragHoldMs.toLong())
                 return true
             }
 
             MotionEvent.ACTION_MOVE -> {
                 val dx = abs(event.rawX - downRawX)
                 val dy = abs(event.rawY - downRawY)
-                if (!touchMovedBeyondSlop && (dx > touchSlop || dy > touchSlop)) {
-                    touchMovedBeyondSlop = true
+                if (!movedBeyondTapSlop && (dx > tapTouchSlop || dy > tapTouchSlop)) {
+                    movedBeyondTapSlop = true
+                }
+                if (!movedBeyondDragSlop && (dx > dragHoldSlop || dy > dragHoldSlop)) {
+                    movedBeyondDragSlop = true
                     if (!isDragMode) {
                         handler.removeCallbacks(longPressRunnable)
                     }
@@ -225,7 +293,7 @@ class EdgeHandleView(
                     applyAlphaAndInvalidate()
                     requestLayout()
                     invalidate()
-                } else if (!touchMovedBeyondSlop) {
+                } else if (!movedBeyondTapSlop) {
                     handleTap()
                 }
                 handler.postDelayed(touchDimRunnable, TOUCH_DIM_DELAY_MS)
@@ -276,9 +344,8 @@ class EdgeHandleView(
     }
 
     companion object {
-        private const val HITBOX_WIDTH_DP = 20f
+        private const val HITBOX_WIDTH_DP = 24f
         private const val VERTICAL_HITBOX_PAD_DP = 10f
-        private const val LONG_PRESS_TIMEOUT_MS = 450L
         private const val DOUBLE_TAP_WINDOW_MS = 350L
         private const val LOCATE_BEACON_MS = 3000L
         private const val LANDING_FLASH_MS = 1200L
