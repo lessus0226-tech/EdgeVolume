@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1E88E5</color>
+    <color name="primary_dark">#1565C0</color>
+    <color name="surface_card">#F5F7FA</color>
+    <color name="text_primary">#1A1C1E</color>
+    <color name="text_secondary">#5C6470</color>
+    <color name="status_active">#2E7D32</color>
+    <color name="status_paused">#EF6C00</color>
+    <color name="status_stopped">#757575</color>
+</resources>
