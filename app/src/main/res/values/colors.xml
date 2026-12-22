@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#1E88E5</color>
-    <color name="primary_dark">#1565C0</color>
-    <color name="surface_card">#F5F7FA</color>
-    <color name="text_primary">#1A1C1E</color>
-    <color name="text_secondary">#5C6470</color>
-    <color name="status_active">#2E7D32</color>
-    <color name="status_paused">#EF6C00</color>
-    <color name="status_stopped">#757575</color>
+    <color name="accent_cyan">#38BDF8</color>
+    <color name="accent_blue">#3B82F6</color>
+    <color name="accent_violet">#7C3AED</color>
+    <color name="status_active">#22C55E</color>
+    <color name="status_paused">#F59E0B</color>
+    <color name="status_stopped">#94A3B8</color>
+    <color name="banner_warning_bg">#33F59E0B</color>
 </resources>

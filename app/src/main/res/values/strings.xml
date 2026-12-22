@@ -1,33 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">EdgeVolume</string>
-    <string name="tile_label">EdgeVolume</string>
+    <string name="app_name">Edge Volume</string>
+    <string name="tile_label">Edge Volume</string>
 
-    <string name="notif_channel_name">EdgeVolume Service</string>
-    <string name="notif_channel_desc">Controls for the docked edge volume handle</string>
-    <string name="notif_title_active">EdgeVolume Active</string>
-    <string name="notif_title_paused">EdgeVolume Paused</string>
-    <string name="notif_text_active">Tap the edge handle to open volume. Long-press to move.</string>
-    <string name="notif_text_paused">Overlay is detached. Tap Resume to show again.</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_active">Active</string>
+    <string name="status_paused">Paused</string>
 
+    <string name="theme_to_light">Light</string>
+    <string name="theme_to_dark">Dark</string>
+
+    <string name="btn_grant_overlay">Grant Display Over Other Apps Permission</string>
+    <string name="btn_start">Start Edge Volume</string>
+    <string name="btn_stop">Stop Edge Volume</string>
+
+    <string name="section_double_tap">Double-Tap Requirement</string>
+    <string name="double_tap_off">Off</string>
+    <string name="double_tap_landscape">Landscape</string>
+    <string name="double_tap_always">Always</string>
+
+    <string name="switch_keep_above_keyboard">Keep above Keyboard (Top 60%)</string>
+    <string name="switch_keep_above_keyboard_desc">Limits Portrait handle rail to 12%–60% height</string>
+
+    <string name="section_haptic">Haptic Feedback</string>
+    <string name="haptic_off">Off</string>
+    <string name="haptic_on">On</string>
+    <string name="haptic_custom">Custom</string>
+    <string name="haptic_gear_cd">Configure custom haptic triggers</string>
+    <string name="haptic_dialog_title">Custom Haptic Triggers</string>
+    <string name="haptic_trigger_volume_tap">Volume Tap</string>
+    <string name="haptic_trigger_drag_unlock">Drag Unlock (Long-Press)</string>
+    <string name="haptic_trigger_edge_switch">Edge Switch Snap (Left ↔ Right)</string>
+    <string name="haptic_trigger_tap_to_dock">Tap-to-Dock Landing</string>
+    <string name="haptic_trigger_locate">Locate Beacon</string>
+    <string name="haptic_dialog_note">1st tap in Double-Tap mode never vibrates.</string>
+    <string name="btn_done">Done</string>
+
+    <string name="section_appearance">Handle Appearance (Realtime)</string>
+    <string name="label_thickness">Handle Thickness: %d dp</string>
+    <string name="label_height">Handle Height: %d dp</string>
+    <string name="label_opacity">Handle Opacity: %d%%</string>
+
+    <string name="btn_reset_position">Reset Position</string>
+    <string name="btn_battery_settings">Battery Settings</string>
+    <string name="toast_position_reset">Handle position reset to default</string>
+    <string name="toast_need_overlay_perm">Please grant Display Over Other Apps permission first</string>
+    <string name="toast_need_notif_perm">Notification permission is required for control actions</string>
+
+    <!-- Notification (1-word English actions) -->
+    <string name="notif_channel_name">Edge Volume Controls</string>
+    <string name="notif_channel_desc">Silent control notification for Edge Volume</string>
+    <string name="notif_title_active">Edge Volume Active</string>
+    <string name="notif_title_paused">Edge Volume Paused</string>
+    <string name="notif_text_active">Tap handle to open volume panel</string>
+    <string name="notif_text_paused">Overlay detached from screen</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>
     <string name="action_locate">Locate</string>
     <string name="action_stop">Stop</string>
 
-    <string name="status_active">Active</string>
-    <string name="status_paused">Paused</string>
-    <string name="status_stopped">Stopped</string>
-
-    <string name="btn_start">Start EdgeVolume</string>
-    <string name="btn_stop">Stop EdgeVolume</string>
-    <string name="btn_grant_overlay">Grant Overlay Permission</string>
-    <string name="btn_grant_notif">Grant Notification Permission</string>
-
-    <string name="pref_double_tap_landscape">Double-tap in Landscape (Gaming mode)</string>
-    <string name="pref_always_double_tap">Always require Double-tap (Portrait &amp; Landscape)</string>
-    <string name="pref_handle_width">Handle Thickness</string>
-    <string name="pref_handle_opacity">Handle Opacity</string>
-    <string name="lockscreen_note">Lockscreen Privacy: Notification uses VISIBILITY_SECRET and is hidden on lockscreens secured with PIN, Pattern, Password, or Biometrics.</string>
-    <string name="gesture_guide">Gestures: Tap handle to open native volume panel. Long-press (~450ms) until it vibrates to drag vertically or switch Left/Right edge.</string>
+    <!-- Tap-to-Dock Overlay -->
+    <string name="tap_to_dock_instruction">Tap anywhere to place Edge Volume — handle docks to the nearest Left or Right edge.</string>
+    <string name="tap_to_dock_keyboard_zone">Keyboard Zone (Bottom 40%)</string>
+    <string name="btn_use_last_position">Use Last Position</string>
+    <string name="btn_cancel">Cancel</string>
 </resources>

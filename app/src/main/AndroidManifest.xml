@@ -9,45 +9,49 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@drawable/ic_edge_volume"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@drawable/ic_edge_volume"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.EdgeVolume">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.MainActivity"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
         </activity>
 
         <activity
-            android:name=".LocateTrampolineActivity"
+            android:name=".ui.LocateTrampolineActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.EdgeVolume.Translucent" />
+            android:theme="@style/Theme.EdgeVolume.NoDisplay" />
 
         <service
-            android:name=".EdgeVolumeService"
+            android:name=".service.OverlayTriggerService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Docked edge volume shortcut overlay" />
         </service>
 
         <service
-            android:name=".EdgeVolumeTileService"
+            android:name=".service.EdgeVolumeTileService"
             android:exported="true"
-            android:icon="@drawable/ic_edge_volume"
+            android:icon="@drawable/ic_edge_volume_notif"
             android:label="@string/tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

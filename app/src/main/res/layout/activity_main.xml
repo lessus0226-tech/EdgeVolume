@@ -11,75 +11,195 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- 1. Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/tvStatus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/status_stopped"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name"
+                    android:textAppearance="?attr/textAppearanceHeadlineSmall"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/status_stopped"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnThemeToggle"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/theme_to_light" />
+        </LinearLayout>
+
+        <!-- 2. Conditional Permission Banner Button -->
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnToggleService"
+            android:id="@+id/btnOverlayPermission"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="@string/btn_start" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOverlayPermission"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/banner_warning_bg"
             android:text="@string/btn_grant_overlay"
             android:visibility="gone" />
 
+        <!-- 3. Primary Start / Stop Button -->
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnNotifPermission"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:id="@+id/btnStartStop"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/btn_grant_notif"
-            android:visibility="gone" />
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp"
+            android:text="@string/btn_start"
+            android:textSize="16sp" />
 
-        <com.google.android.material.divider.MaterialDivider
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginVertical="20dp" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/switchDoubleTapLandscape"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/pref_double_tap_landscape" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/switchAlwaysDoubleTap"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/pref_always_double_tap" />
-
+        <!-- 4. Double-Tap Requirement (3-Way Segmented Button) -->
         <TextView
-            android:id="@+id/tvHandleWidth"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="@string/section_double_tap"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/toggleDoubleTap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDoubleTapOff"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/double_tap_off" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDoubleTapLandscape"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/double_tap_landscape" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDoubleTapAlways"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/double_tap_always" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <!-- 5. Keyboard Safe Zone Toggle -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchKeepAboveKeyboard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="@string/pref_handle_width"
-            android:textSize="14sp" />
+            android:text="@string/switch_keep_above_keyboard" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:alpha="0.7"
+            android:text="@string/switch_keep_above_keyboard_desc"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
+
+        <!-- 6. Haptic Feedback (3-Way Segmented Button + Gear Button) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/section_haptic"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/toggleHapticMode"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnHapticOff"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/haptic_off" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnHapticOn"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/haptic_on" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnHapticCustom"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/haptic_custom" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHapticGear"
+                style="@style/Widget.Material3.Button.IconButton.Outlined"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@string/haptic_gear_cd"
+                app:icon="@drawable/ic_settings_gear" />
+        </LinearLayout>
+
+        <!-- 7. 3 Realtime Sliders -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="@string/section_appearance"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+        <TextView
+            android:id="@+id/tvThicknessLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <com.google.android.material.slider.Slider
-            android:id="@+id/sliderWidth"
+            android:id="@+id/sliderThickness"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:stepSize="1.0"
@@ -87,40 +207,60 @@
             android:valueTo="10.0" />
 
         <TextView
-            android:id="@+id/tvHandleOpacity"
+            android:id="@+id/tvHeightLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/pref_handle_opacity"
-            android:textSize="14sp" />
+            android:layout_marginTop="6dp"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/sliderHeight"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="4.0"
+            android:valueFrom="40.0"
+            android:valueTo="84.0" />
+
+        <TextView
+            android:id="@+id/tvOpacityLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <com.google.android.material.slider.Slider
             android:id="@+id/sliderOpacity"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:stepSize="5.0"
-            android:valueFrom="15.0"
+            android:valueFrom="0.0"
             android:valueTo="90.0" />
 
-        <com.google.android.material.divider.MaterialDivider
+        <!-- 8. Utility Row -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginVertical="20dp" />
+            android:layout_marginTop="18dp"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/gesture_guide"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResetPosition"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="@string/btn_reset_position" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/lockscreen_note"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBatterySettings"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/btn_battery_settings" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>
