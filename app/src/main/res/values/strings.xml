@@ -14,6 +14,25 @@
     <string name="btn_start">Start Edge Volume</string>
     <string name="btn_stop">Stop Edge Volume</string>
 
+    <string name="section_shape">Handle Shape</string>
+    <string name="shape_straight">Straight</string>
+    <string name="shape_curved">Curved</string>
+    <string name="shape_ball">Ball</string>
+
+    <string name="switch_free_floating">Free-Floating Mode</string>
+    <string name="switch_free_floating_desc">Allow dragging the ball anywhere on screen</string>
+
+    <string name="section_color">Handle Color</string>
+    <string name="color_light">Light</string>
+    <string name="color_dark">Dark</string>
+    <string name="color_cyan">Cyan</string>
+    <string name="color_amber">Amber</string>
+
+    <string name="label_thickness">Handle Width / Bulge: %d dp</string>
+    <string name="label_height">Handle Height: %d dp</string>
+    <string name="label_ball_size">Ball Size: %d dp</string>
+    <string name="label_opacity">Opacity: %d%%</string>
+
     <string name="section_double_tap">Double-Tap Requirement</string>
     <string name="double_tap_off">Off</string>
     <string name="double_tap_landscape">Landscape</string>
@@ -21,6 +40,8 @@
 
     <string name="switch_keep_above_keyboard">Keep above Keyboard (Top 60%)</string>
     <string name="switch_keep_above_keyboard_desc">Limits Portrait handle rail to 12%–60% height</string>
+
+    <string name="label_drag_hold">Drag Hold Sensitivity: %d ms</string>
 
     <string name="section_haptic">Haptic Feedback</string>
     <string name="haptic_off">Off</string>
@@ -36,19 +57,11 @@
     <string name="haptic_dialog_note">1st tap in Double-Tap mode never vibrates.</string>
     <string name="btn_done">Done</string>
 
-    <string name="section_appearance">Handle Appearance (Realtime)</string>
-    <string name="label_shape">Handle Shape</string>
-    <string name="shape_straight">Straight</string>
-    <string name="shape_curved">Curved</string>
-    <string name="label_color">Handle Color</string>
-    <string name="color_light">Light</string>
-    <string name="color_dark">Dark</string>
-    <string name="color_cyan">Cyan</string>
-    <string name="color_amber">Amber</string>
-    <string name="label_thickness">Handle Thickness: %d dp</string>
-    <string name="label_height">Handle Height: %d dp</string>
-    <string name="label_opacity">Handle Opacity: %d%%</string>
-    <string name="label_drag_hold">Drag Hold Sensitivity: %d ms</string>
+    <string name="btn_easy_preset">Easy / High-Contrast Preset</string>
+    <string name="easy_preset_dialog_title">Apply Easy Preset?</string>
+    <string name="easy_preset_dialog_message">Switches to high-contrast Ball mode (52 dp), Single-Tap, 85% opacity, and keeps the handle above the keyboard.</string>
+    <string name="btn_apply">Apply</string>
+    <string name="toast_easy_preset_applied">Easy High-Contrast preset applied</string>
 
     <string name="btn_reset_position">Reset Position</string>
     <string name="btn_battery_settings">Battery Settings</string>
@@ -56,7 +69,7 @@
     <string name="toast_need_overlay_perm">Please grant Display Over Other Apps permission first</string>
     <string name="toast_need_notif_perm">Notification permission is required for control actions</string>
 
-    <!-- Notification (1-word English actions) -->
+    <!-- Notification (1-word actions) -->
     <string name="notif_channel_name">Edge Volume Controls</string>
     <string name="notif_channel_desc">Silent control notification for Edge Volume</string>
     <string name="notif_title_active">Edge Volume Active</string>
@@ -70,6 +83,7 @@
 
     <!-- Tap-to-Dock Overlay -->
     <string name="tap_to_dock_instruction">Tap anywhere to place Edge Volume — handle docks to the nearest Left or Right edge.</string>
+    <string name="tap_to_dock_instruction_free">Tap anywhere on screen to place the Edge Volume ball.</string>
     <string name="tap_to_dock_keyboard_zone">Keyboard Zone (Bottom 40%)</string>
     <string name="btn_use_last_position">Use Last Position</string>
     <string name="btn_cancel">Cancel</string>

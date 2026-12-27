@@ -1,5 +1,6 @@
 package io.github.edgevolume.service
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -21,6 +22,7 @@ import io.github.edgevolume.core.ServiceState
 import io.github.edgevolume.core.ServiceStateHolder
 import io.github.edgevolume.core.VolumeController
 import io.github.edgevolume.data.EdgeSide
+import io.github.edgevolume.data.HandleShape
 import io.github.edgevolume.data.HapticTrigger
 import io.github.edgevolume.data.PrefsRepository
 import io.github.edgevolume.ui.EdgeHandleView
@@ -40,6 +42,7 @@ class OverlayTriggerService : Service() {
     private var tapToDockView: TapToDockOverlayView? = null
 
     private var currentSide: EdgeSide = EdgeSide.RIGHT
+    private var currentXRatio: Float = PrefsRepository.DEFAULT_FREE_X_RATIO
     private var currentYRatio: Float = PrefsRepository.DEFAULT_Y_RATIO
 
     override fun onCreate() {
@@ -53,7 +56,6 @@ class OverlayTriggerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null) {
-            // Safe OS Soft-Restart: restore without re-launching Tap-to-Dock
             if (!prefs.serviceShouldRun) {
                 stopSelf()
                 return START_NOT_STICKY
@@ -89,9 +91,7 @@ class OverlayTriggerService : Service() {
             }
 
             ACTION_LOCATE_EXEC -> {
-                if (ServiceStateHolder.current == ServiceState.PAUSED) {
-                    enterActiveState(flashLanding = false)
-                } else if (handleView == null) {
+                if (ServiceStateHolder.current == ServiceState.PAUSED || handleView == null) {
                     enterActiveState(flashLanding = false)
                 }
                 handleView?.triggerLocateBeacon()
@@ -177,15 +177,24 @@ class OverlayTriggerService : Service() {
         val overlay = TapToDockOverlayView(
             context = this,
             prefs = prefs,
-            onTapToDock = { edge, rawRatio ->
+            onTapToDock = { edge, rawXRatio, rawYRatio ->
                 val landscape = isLandscape()
-                val clampedRatio = prefs.clampYRatio(landscape, rawRatio)
-                prefs.saveDockedPosition(
-                    isLandscape = landscape,
-                    edge = edge,
-                    yRatio = clampedRatio,
-                    fromTapToDock = !landscape
-                )
+                val clampedYRatio = prefs.clampYRatio(landscape, rawYRatio)
+                if (prefs.isFreeFloatingActive()) {
+                    prefs.saveFreePosition(
+                        isLandscape = landscape,
+                        xRatio = prefs.clampFreeXRatio(rawXRatio),
+                        yRatio = clampedYRatio,
+                        fromTapToDock = !landscape
+                    )
+                } else {
+                    prefs.saveDockedPosition(
+                        isLandscape = landscape,
+                        edge = edge,
+                        yRatio = clampedYRatio,
+                        fromTapToDock = !landscape
+                    )
+                }
                 volumeController.vibrateIfAllowed(HapticTrigger.TAP_TO_DOCK)
                 enterActiveState(flashLanding = true)
             },
@@ -225,8 +234,10 @@ class OverlayTriggerService : Service() {
     private fun attachOrUpdateHandle() {
         val landscape = isLandscape()
         val (edge, ratio) = prefs.getEffectivePosition(landscape)
+        val (freeX, freeY) = prefs.getEffectiveFreePosition(landscape)
         currentSide = edge
-        currentYRatio = ratio
+        currentXRatio = freeX
+        currentYRatio = if (prefs.isFreeFloatingActive()) freeY else ratio
 
         if (handleView == null) {
             val view = EdgeHandleView(
@@ -246,12 +257,21 @@ class OverlayTriggerService : Service() {
                     handleDragMove(rawX, rawY)
                 },
                 onDragEnd = {
-                    prefs.saveDockedPosition(
-                        isLandscape = isLandscape(),
-                        edge = currentSide,
-                        yRatio = currentYRatio,
-                        fromTapToDock = false
-                    )
+                    if (prefs.isFreeFloatingActive()) {
+                        prefs.saveFreePosition(
+                            isLandscape = isLandscape(),
+                            xRatio = currentXRatio,
+                            yRatio = currentYRatio,
+                            fromTapToDock = false
+                        )
+                    } else {
+                        prefs.saveDockedPosition(
+                            isLandscape = isLandscape(),
+                            edge = currentSide,
+                            yRatio = currentYRatio,
+                            fromTapToDock = false
+                        )
+                    }
                 }
             )
 
@@ -271,7 +291,7 @@ class OverlayTriggerService : Service() {
 
             handleView = view
             handleParams = params
-            applyLayoutParams(view, params, currentSide, currentYRatio, landscape)
+            applyLayoutParams(view, params, landscape)
             windowManager.addView(view, params)
         } else {
             applyEffectivePosition()
@@ -282,10 +302,16 @@ class OverlayTriggerService : Service() {
         val view = handleView ?: return
         val params = handleParams ?: return
         val landscape = isLandscape()
-        val (edge, ratio) = prefs.getEffectivePosition(landscape)
-        currentSide = edge
-        currentYRatio = ratio
-        applyLayoutParams(view, params, currentSide, currentYRatio, landscape)
+        if (prefs.isFreeFloatingActive()) {
+            val (freeX, freeY) = prefs.getEffectiveFreePosition(landscape)
+            currentXRatio = freeX
+            currentYRatio = freeY
+        } else {
+            val (edge, ratio) = prefs.getEffectivePosition(landscape)
+            currentSide = edge
+            currentYRatio = ratio
+        }
+        applyLayoutParams(view, params, landscape)
         runCatching { windowManager.updateViewLayout(view, params) }
     }
 
@@ -294,29 +320,52 @@ class OverlayTriggerService : Service() {
         val params = handleParams ?: return
         val landscape = isLandscape()
 
-        val newSide = if (rawX < screenWidthPx() / 2f) EdgeSide.LEFT else EdgeSide.RIGHT
-        val rawRatio = (rawY / screenHeightPx().toFloat()).coerceIn(0f, 1f)
-        val clampedRatio = prefs.clampYRatio(landscape, rawRatio)
+        val rawYRatio = (rawY / screenHeightPx().toFloat()).coerceIn(0f, 1f)
+        val clampedYRatio = prefs.clampYRatio(landscape, rawYRatio)
 
-        currentSide = newSide
-        currentYRatio = clampedRatio
-        applyLayoutParams(view, params, currentSide, currentYRatio, landscape)
+        if (prefs.isFreeFloatingActive()) {
+            val rawXRatio = (rawX / screenWidthPx().toFloat()).coerceIn(0f, 1f)
+            currentXRatio = prefs.clampFreeXRatio(rawXRatio)
+            currentYRatio = clampedYRatio
+        } else {
+            currentSide = if (rawX < screenWidthPx() / 2f) EdgeSide.LEFT else EdgeSide.RIGHT
+            currentYRatio = clampedYRatio
+        }
+
+        applyLayoutParams(view, params, landscape)
         runCatching { windowManager.updateViewLayout(view, params) }
     }
 
+    @SuppressLint("RtlHardcoded")
     private fun applyLayoutParams(
         view: EdgeHandleView,
         params: WindowManager.LayoutParams,
-        side: EdgeSide,
-        yRatio: Float,
         landscape: Boolean
     ) {
+        val screenW = screenWidthPx()
         val screenH = screenHeightPx()
-        val approxHalfHandle = ((prefs.handleHeightDp / 2f) * resources.displayMetrics.density).toInt()
-        params.gravity = Gravity.TOP or if (side == EdgeSide.LEFT) Gravity.START else Gravity.END
-        params.x = 0
-        params.y = ((screenH * yRatio).toInt() - approxHalfHandle).coerceAtLeast(0)
-        view.updateState(side, landscape)
+        val density = resources.displayMetrics.density
+
+        if (prefs.isFreeFloatingActive()) {
+            val halfBallPx = (((prefs.ballSizeDp + 12f) / 2f) * density).toInt()
+            // Absolute Gravity.LEFT ensures Arabic RTL never mirrors physical screen coordinates
+            params.gravity = Gravity.TOP or Gravity.LEFT
+            params.x = ((screenW * currentXRatio).toInt() - halfBallPx).coerceIn(0, (screenW - halfBallPx * 2).coerceAtLeast(0))
+            params.y = ((screenH * currentYRatio).toInt() - halfBallPx).coerceAtLeast(0)
+        } else {
+            val halfHeightDp = if (prefs.handleShape == HandleShape.BALL) {
+                (prefs.ballSizeDp + 12f) / 2f
+            } else {
+                prefs.handleHeightDp / 2f
+            }
+            val approxHalfHandle = (halfHeightDp * density).toInt()
+            // Absolute Gravity.LEFT / Gravity.RIGHT to prevent RTL inversion
+            params.gravity = Gravity.TOP or if (currentSide == EdgeSide.LEFT) Gravity.LEFT else Gravity.RIGHT
+            params.x = if (prefs.handleShape == HandleShape.BALL) (4 * density).toInt() else 0
+            params.y = ((screenH * currentYRatio).toInt() - approxHalfHandle).coerceAtLeast(0)
+        }
+
+        view.updateState(currentSide, landscape)
     }
 
     private fun removeHandleOverlay() {

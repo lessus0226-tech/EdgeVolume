@@ -24,7 +24,7 @@ enum class HapticTrigger {
 }
 
 enum class HandleShape {
-    STRAIGHT, CURVED
+    STRAIGHT, CURVED, BALL
 }
 
 enum class HandleColor {
@@ -63,6 +63,27 @@ class PrefsRepository(context: Context) {
     var landscapeYRatio: Float
         get() = prefs.getFloat(KEY_LANDSCAPE_Y, DEFAULT_Y_RATIO)
         set(value) = prefs.edit().putFloat(KEY_LANDSCAPE_Y, clampLandscapeYRatio(value)).apply()
+
+    // Free-Floating Ball coordinates
+    var hasCustomLandscapeFreePosition: Boolean
+        get() = prefs.getBoolean(KEY_HAS_CUSTOM_LANDSCAPE_FREE, false)
+        set(value) = prefs.edit().putBoolean(KEY_HAS_CUSTOM_LANDSCAPE_FREE, value).apply()
+
+    var portraitFreeXRatio: Float
+        get() = prefs.getFloat(KEY_PORTRAIT_FREE_X, DEFAULT_FREE_X_RATIO)
+        set(value) = prefs.edit().putFloat(KEY_PORTRAIT_FREE_X, clampFreeXRatio(value)).apply()
+
+    var portraitFreeYRatio: Float
+        get() = prefs.getFloat(KEY_PORTRAIT_FREE_Y, DEFAULT_Y_RATIO)
+        set(value) = prefs.edit().putFloat(KEY_PORTRAIT_FREE_Y, clampPortraitYRatio(value)).apply()
+
+    var landscapeFreeXRatio: Float
+        get() = prefs.getFloat(KEY_LANDSCAPE_FREE_X, DEFAULT_FREE_X_RATIO)
+        set(value) = prefs.edit().putFloat(KEY_LANDSCAPE_FREE_X, clampFreeXRatio(value)).apply()
+
+    var landscapeFreeYRatio: Float
+        get() = prefs.getFloat(KEY_LANDSCAPE_FREE_Y, DEFAULT_Y_RATIO)
+        set(value) = prefs.edit().putFloat(KEY_LANDSCAPE_FREE_Y, clampLandscapeYRatio(value)).apply()
 
     var doubleTapMode: DoubleTapMode
         get() {
@@ -109,6 +130,14 @@ class PrefsRepository(context: Context) {
         }
         set(value) = prefs.edit().putString(KEY_HANDLE_SHAPE, value.name).apply()
 
+    var ballFreeFloating: Boolean
+        get() = prefs.getBoolean(KEY_BALL_FREE_FLOATING, false)
+        set(value) = prefs.edit().putBoolean(KEY_BALL_FREE_FLOATING, value).apply()
+
+    var ballSizeDp: Int
+        get() = prefs.getInt(KEY_BALL_SIZE_DP, DEFAULT_BALL_SIZE_DP).coerceIn(36, 64)
+        set(value) = prefs.edit().putInt(KEY_BALL_SIZE_DP, value.coerceIn(36, 64)).apply()
+
     var handleColor: HandleColor
         get() {
             val raw = prefs.getString(KEY_HANDLE_COLOR, HandleColor.LIGHT.name)
@@ -140,6 +169,9 @@ class PrefsRepository(context: Context) {
         get() = prefs.getBoolean(KEY_SERVICE_PAUSED, false)
         set(value) = prefs.edit().putBoolean(KEY_SERVICE_PAUSED, value).apply()
 
+    fun isFreeFloatingActive(): Boolean =
+        handleShape == HandleShape.BALL && ballFreeFloating
+
     fun isDoubleTapRequired(isLandscape: Boolean): Boolean = when (doubleTapMode) {
         DoubleTapMode.OFF -> false
         DoubleTapMode.LANDSCAPE -> isLandscape
@@ -157,6 +189,8 @@ class PrefsRepository(context: Context) {
             HapticTrigger.LOCATE -> hapticLocate
         }
     }
+
+    fun clampFreeXRatio(xRatio: Float): Float = xRatio.coerceIn(0.05f, 0.95f)
 
     fun clampPortraitYRatio(yRatio: Float): Float {
         val min = if (keepAboveKeyboard) PORTRAIT_MIN_Y else PORTRAIT_OPEN_MIN_Y
@@ -182,6 +216,18 @@ class PrefsRepository(context: Context) {
         }
     }
 
+    fun getEffectiveFreePosition(isLandscape: Boolean): Pair<Float, Float> {
+        return if (isLandscape) {
+            if (hasCustomLandscapeFreePosition) {
+                clampFreeXRatio(landscapeFreeXRatio) to clampLandscapeYRatio(landscapeFreeYRatio)
+            } else {
+                clampFreeXRatio(portraitFreeXRatio) to clampLandscapeYRatio(portraitFreeYRatio)
+            }
+        } else {
+            clampFreeXRatio(portraitFreeXRatio) to clampPortraitYRatio(portraitFreeYRatio)
+        }
+    }
+
     fun saveDockedPosition(
         isLandscape: Boolean,
         edge: EdgeSide,
@@ -202,13 +248,47 @@ class PrefsRepository(context: Context) {
         hasSavedPosition = true
     }
 
+    fun saveFreePosition(
+        isLandscape: Boolean,
+        xRatio: Float,
+        yRatio: Float,
+        fromTapToDock: Boolean = false
+    ) {
+        if (isLandscape) {
+            hasCustomLandscapeFreePosition = true
+            landscapeFreeXRatio = clampFreeXRatio(xRatio)
+            landscapeFreeYRatio = clampLandscapeYRatio(yRatio)
+        } else {
+            portraitFreeXRatio = clampFreeXRatio(xRatio)
+            portraitFreeYRatio = clampPortraitYRatio(yRatio)
+            if (fromTapToDock) {
+                hasCustomLandscapeFreePosition = false
+            }
+        }
+        hasSavedPosition = true
+    }
+
     fun enforcePortraitSafeZoneIfNeeded() {
         if (keepAboveKeyboard) {
             val clamped = clampPortraitYRatio(portraitYRatio)
             if (clamped != portraitYRatio) {
                 portraitYRatio = clamped
             }
+            val clampedFree = clampPortraitYRatio(portraitFreeYRatio)
+            if (clampedFree != portraitFreeYRatio) {
+                portraitFreeYRatio = clampedFree
+            }
         }
+    }
+
+    fun applyEasyHighContrastPreset() {
+        handleShape = HandleShape.BALL
+        ballSizeDp = 52
+        handleColor = HandleColor.CYAN
+        handleOpacityPercent = 85
+        doubleTapMode = DoubleTapMode.OFF
+        keepAboveKeyboard = true
+        enforcePortraitSafeZoneIfNeeded()
     }
 
     fun resetPositions() {
@@ -219,6 +299,11 @@ class PrefsRepository(context: Context) {
             .putFloat(KEY_PORTRAIT_Y, DEFAULT_Y_RATIO)
             .putString(KEY_LANDSCAPE_EDGE, EdgeSide.RIGHT.name)
             .putFloat(KEY_LANDSCAPE_Y, DEFAULT_Y_RATIO)
+            .putBoolean(KEY_HAS_CUSTOM_LANDSCAPE_FREE, false)
+            .putFloat(KEY_PORTRAIT_FREE_X, DEFAULT_FREE_X_RATIO)
+            .putFloat(KEY_PORTRAIT_FREE_Y, DEFAULT_Y_RATIO)
+            .putFloat(KEY_LANDSCAPE_FREE_X, DEFAULT_FREE_X_RATIO)
+            .putFloat(KEY_LANDSCAPE_FREE_Y, DEFAULT_Y_RATIO)
             .apply()
     }
 
@@ -236,6 +321,12 @@ class PrefsRepository(context: Context) {
         private const val KEY_LANDSCAPE_EDGE = "landscape_edge"
         private const val KEY_LANDSCAPE_Y = "landscape_y_ratio"
 
+        private const val KEY_HAS_CUSTOM_LANDSCAPE_FREE = "has_custom_landscape_free_position"
+        private const val KEY_PORTRAIT_FREE_X = "portrait_free_x_ratio"
+        private const val KEY_PORTRAIT_FREE_Y = "portrait_free_y_ratio"
+        private const val KEY_LANDSCAPE_FREE_X = "landscape_free_x_ratio"
+        private const val KEY_LANDSCAPE_FREE_Y = "landscape_free_y_ratio"
+
         private const val KEY_DOUBLE_TAP_MODE = "double_tap_mode"
         private const val KEY_KEEP_ABOVE_KEYBOARD = "keep_above_keyboard"
 
@@ -247,6 +338,8 @@ class PrefsRepository(context: Context) {
         private const val KEY_HAPTIC_LOCATE = "haptic_locate"
 
         private const val KEY_HANDLE_SHAPE = "handle_shape"
+        private const val KEY_BALL_FREE_FLOATING = "ball_free_floating"
+        private const val KEY_BALL_SIZE_DP = "ball_size_dp"
         private const val KEY_HANDLE_COLOR = "handle_color"
         private const val KEY_THICKNESS_DP = "handle_thickness_dp"
         private const val KEY_HEIGHT_DP = "handle_height_dp"
@@ -257,8 +350,10 @@ class PrefsRepository(context: Context) {
         private const val KEY_SERVICE_PAUSED = "service_paused"
 
         const val DEFAULT_Y_RATIO = 0.35f
+        const val DEFAULT_FREE_X_RATIO = 0.88f
         const val DEFAULT_THICKNESS_DP = 6
         const val DEFAULT_HEIGHT_DP = 56
+        const val DEFAULT_BALL_SIZE_DP = 48
         const val DEFAULT_OPACITY_PERCENT = 25
         const val DEFAULT_DRAG_HOLD_MS = 300
 

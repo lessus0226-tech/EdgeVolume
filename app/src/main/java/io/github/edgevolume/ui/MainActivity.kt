@@ -3,7 +3,6 @@ package io.github.edgevolume.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -39,23 +38,34 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnThemeToggle: MaterialButton
     private lateinit var btnOverlayPermission: MaterialButton
     private lateinit var btnStartStop: MaterialButton
-    private lateinit var toggleDoubleTap: MaterialButtonToggleGroup
-    private lateinit var switchKeepAboveKeyboard: MaterialSwitch
-    private lateinit var toggleHapticMode: MaterialButtonToggleGroup
-    private lateinit var btnHapticGear: MaterialButton
+
     private lateinit var toggleShape: MaterialButtonToggleGroup
+    private lateinit var layoutFreeFloating: View
+    private lateinit var switchFreeFloating: MaterialSwitch
     private lateinit var btnColorLight: MaterialButton
     private lateinit var btnColorDark: MaterialButton
     private lateinit var btnColorCyan: MaterialButton
     private lateinit var btnColorAmber: MaterialButton
+
+    private lateinit var layoutEdgeSliders: View
+    private lateinit var layoutBallSlider: View
     private lateinit var tvThicknessLabel: TextView
     private lateinit var sliderThickness: Slider
     private lateinit var tvHeightLabel: TextView
     private lateinit var sliderHeight: Slider
+    private lateinit var tvBallSizeLabel: TextView
+    private lateinit var sliderBallSize: Slider
     private lateinit var tvOpacityLabel: TextView
     private lateinit var sliderOpacity: Slider
+
+    private lateinit var toggleDoubleTap: MaterialButtonToggleGroup
+    private lateinit var switchKeepAboveKeyboard: MaterialSwitch
     private lateinit var tvDragHoldLabel: TextView
     private lateinit var sliderDragHold: Slider
+    private lateinit var toggleHapticMode: MaterialButtonToggleGroup
+    private lateinit var btnHapticGear: MaterialButton
+
+    private lateinit var btnEasyPreset: MaterialButton
     private lateinit var btnResetPosition: MaterialButton
     private lateinit var btnBatterySettings: MaterialButton
 
@@ -113,23 +123,34 @@ class MainActivity : AppCompatActivity() {
         btnThemeToggle = findViewById(R.id.btnThemeToggle)
         btnOverlayPermission = findViewById(R.id.btnOverlayPermission)
         btnStartStop = findViewById(R.id.btnStartStop)
-        toggleDoubleTap = findViewById(R.id.toggleDoubleTap)
-        switchKeepAboveKeyboard = findViewById(R.id.switchKeepAboveKeyboard)
-        toggleHapticMode = findViewById(R.id.toggleHapticMode)
-        btnHapticGear = findViewById(R.id.btnHapticGear)
+
         toggleShape = findViewById(R.id.toggleShape)
+        layoutFreeFloating = findViewById(R.id.layoutFreeFloating)
+        switchFreeFloating = findViewById(R.id.switchFreeFloating)
         btnColorLight = findViewById(R.id.btnColorLight)
         btnColorDark = findViewById(R.id.btnColorDark)
         btnColorCyan = findViewById(R.id.btnColorCyan)
         btnColorAmber = findViewById(R.id.btnColorAmber)
+
+        layoutEdgeSliders = findViewById(R.id.layoutEdgeSliders)
+        layoutBallSlider = findViewById(R.id.layoutBallSlider)
         tvThicknessLabel = findViewById(R.id.tvThicknessLabel)
         sliderThickness = findViewById(R.id.sliderThickness)
         tvHeightLabel = findViewById(R.id.tvHeightLabel)
         sliderHeight = findViewById(R.id.sliderHeight)
+        tvBallSizeLabel = findViewById(R.id.tvBallSizeLabel)
+        sliderBallSize = findViewById(R.id.sliderBallSize)
         tvOpacityLabel = findViewById(R.id.tvOpacityLabel)
         sliderOpacity = findViewById(R.id.sliderOpacity)
+
+        toggleDoubleTap = findViewById(R.id.toggleDoubleTap)
+        switchKeepAboveKeyboard = findViewById(R.id.switchKeepAboveKeyboard)
         tvDragHoldLabel = findViewById(R.id.tvDragHoldLabel)
         sliderDragHold = findViewById(R.id.sliderDragHold)
+        toggleHapticMode = findViewById(R.id.toggleHapticMode)
+        btnHapticGear = findViewById(R.id.btnHapticGear)
+
+        btnEasyPreset = findViewById(R.id.btnEasyPreset)
         btnResetPosition = findViewById(R.id.btnResetPosition)
         btnBatterySettings = findViewById(R.id.btnBatterySettings)
     }
@@ -141,30 +162,16 @@ class MainActivity : AppCompatActivity() {
             if (prefs.isDarkTheme) R.string.theme_to_light else R.string.theme_to_dark
         )
 
-        val doubleTapBtnId = when (prefs.doubleTapMode) {
-            DoubleTapMode.OFF -> R.id.btnDoubleTapOff
-            DoubleTapMode.LANDSCAPE -> R.id.btnDoubleTapLandscape
-            DoubleTapMode.ALWAYS -> R.id.btnDoubleTapAlways
-        }
-        toggleDoubleTap.check(doubleTapBtnId)
-
-        switchKeepAboveKeyboard.isChecked = prefs.keepAboveKeyboard
-
-        val hapticBtnId = when (prefs.hapticMode) {
-            HapticMode.OFF -> R.id.btnHapticOff
-            HapticMode.ON -> R.id.btnHapticOn
-            HapticMode.CUSTOM -> R.id.btnHapticCustom
-        }
-        toggleHapticMode.check(hapticBtnId)
-        btnHapticGear.isEnabled = prefs.hapticMode == HapticMode.CUSTOM
-
-        val shapeBtnId = when (prefs.handleShape) {
-            HandleShape.STRAIGHT -> R.id.btnShapeStraight
-            HandleShape.CURVED -> R.id.btnShapeCurved
-        }
-        toggleShape.check(shapeBtnId)
-
-        renderColorSelection(prefs.handleColor)
+        toggleShape.check(
+            when (prefs.handleShape) {
+                HandleShape.STRAIGHT -> R.id.btnShapeStraight
+                HandleShape.CURVED -> R.id.btnShapeCurved
+                HandleShape.BALL -> R.id.btnShapeBall
+            }
+        )
+        switchFreeFloating.isChecked = prefs.ballFreeFloating
+        updateShapeSpecificUi(prefs.handleShape)
+        updateColorSwatchSelection(prefs.handleColor)
 
         sliderThickness.value = prefs.handleThicknessDp.toFloat()
         tvThicknessLabel.text = getString(R.string.label_thickness, prefs.handleThicknessDp)
@@ -172,11 +179,33 @@ class MainActivity : AppCompatActivity() {
         sliderHeight.value = prefs.handleHeightDp.toFloat()
         tvHeightLabel.text = getString(R.string.label_height, prefs.handleHeightDp)
 
+        sliderBallSize.value = prefs.ballSizeDp.toFloat()
+        tvBallSizeLabel.text = getString(R.string.label_ball_size, prefs.ballSizeDp)
+
         sliderOpacity.value = prefs.handleOpacityPercent.toFloat()
         tvOpacityLabel.text = getString(R.string.label_opacity, prefs.handleOpacityPercent)
 
+        toggleDoubleTap.check(
+            when (prefs.doubleTapMode) {
+                DoubleTapMode.OFF -> R.id.btnDoubleTapOff
+                DoubleTapMode.LANDSCAPE -> R.id.btnDoubleTapLandscape
+                DoubleTapMode.ALWAYS -> R.id.btnDoubleTapAlways
+            }
+        )
+
+        switchKeepAboveKeyboard.isChecked = prefs.keepAboveKeyboard
+
         sliderDragHold.value = prefs.dragHoldMs.toFloat()
         tvDragHoldLabel.text = getString(R.string.label_drag_hold, prefs.dragHoldMs)
+
+        toggleHapticMode.check(
+            when (prefs.hapticMode) {
+                HapticMode.OFF -> R.id.btnHapticOff
+                HapticMode.ON -> R.id.btnHapticOn
+                HapticMode.CUSTOM -> R.id.btnHapticCustom
+            }
+        )
+        btnHapticGear.isEnabled = prefs.hapticMode == HapticMode.CUSTOM
 
         suppressListeners = false
     }
@@ -207,60 +236,28 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        toggleDoubleTap.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (suppressListeners || !isChecked) return@addOnButtonCheckedListener
-            prefs.doubleTapMode = when (checkedId) {
-                R.id.btnDoubleTapOff -> DoubleTapMode.OFF
-                R.id.btnDoubleTapAlways -> DoubleTapMode.ALWAYS
-                else -> DoubleTapMode.LANDSCAPE
-            }
-        }
-
-        switchKeepAboveKeyboard.setOnCheckedChangeListener { _, isChecked ->
-            if (suppressListeners) return@setOnCheckedChangeListener
-            prefs.keepAboveKeyboard = isChecked
-            if (isChecked) {
-                prefs.enforcePortraitSafeZoneIfNeeded()
-            }
-            notifyServiceConfigChanged()
-        }
-
-        toggleHapticMode.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (suppressListeners || !isChecked) return@addOnButtonCheckedListener
-            val mode = when (checkedId) {
-                R.id.btnHapticOff -> HapticMode.OFF
-                R.id.btnHapticOn -> HapticMode.ON
-                else -> HapticMode.CUSTOM
-            }
-            prefs.hapticMode = mode
-            btnHapticGear.isEnabled = mode == HapticMode.CUSTOM
-            // Strict Gear Rule: Selecting Custom MUST NOT auto-open the 5 trigger toggles
-        }
-
-        btnHapticGear.setOnClickListener {
-            showCustomHapticsDialog()
-        }
-
         toggleShape.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (suppressListeners || !isChecked) return@addOnButtonCheckedListener
-            prefs.handleShape = when (checkedId) {
+            val shape = when (checkedId) {
                 R.id.btnShapeStraight -> HandleShape.STRAIGHT
+                R.id.btnShapeBall -> HandleShape.BALL
                 else -> HandleShape.CURVED
             }
+            prefs.handleShape = shape
+            updateShapeSpecificUi(shape)
             notifyServiceConfigChanged()
         }
 
-        fun bindColorPreset(button: MaterialButton, color: HandleColor) {
-            button.setOnClickListener {
-                prefs.handleColor = color
-                renderColorSelection(color)
-                notifyServiceConfigChanged()
-            }
+        switchFreeFloating.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressListeners) return@setOnCheckedChangeListener
+            prefs.ballFreeFloating = isChecked
+            notifyServiceConfigChanged()
         }
-        bindColorPreset(btnColorLight, HandleColor.LIGHT)
-        bindColorPreset(btnColorDark, HandleColor.DARK)
-        bindColorPreset(btnColorCyan, HandleColor.CYAN)
-        bindColorPreset(btnColorAmber, HandleColor.AMBER)
+
+        btnColorLight.setOnClickListener { selectHandleColor(HandleColor.LIGHT) }
+        btnColorDark.setOnClickListener { selectHandleColor(HandleColor.DARK) }
+        btnColorCyan.setOnClickListener { selectHandleColor(HandleColor.CYAN) }
+        btnColorAmber.setOnClickListener { selectHandleColor(HandleColor.AMBER) }
 
         sliderThickness.addOnChangeListener { _, value, fromUser ->
             val dp = value.toInt()
@@ -280,6 +277,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        sliderBallSize.addOnChangeListener { _, value, fromUser ->
+            val dp = value.toInt()
+            tvBallSizeLabel.text = getString(R.string.label_ball_size, dp)
+            if (fromUser) {
+                prefs.ballSizeDp = dp
+                notifyServiceConfigChanged()
+            }
+        }
+
         sliderOpacity.addOnChangeListener { _, value, fromUser ->
             val pct = value.toInt()
             tvOpacityLabel.text = getString(R.string.label_opacity, pct)
@@ -289,12 +295,49 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        toggleDoubleTap.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (suppressListeners || !isChecked) return@addOnButtonCheckedListener
+            prefs.doubleTapMode = when (checkedId) {
+                R.id.btnDoubleTapOff -> DoubleTapMode.OFF
+                R.id.btnDoubleTapAlways -> DoubleTapMode.ALWAYS
+                else -> DoubleTapMode.LANDSCAPE
+            }
+        }
+
+        switchKeepAboveKeyboard.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressListeners) return@setOnCheckedChangeListener
+            prefs.keepAboveKeyboard = isChecked
+            if (isChecked) {
+                prefs.enforcePortraitSafeZoneIfNeeded()
+            }
+            notifyServiceConfigChanged()
+        }
+
         sliderDragHold.addOnChangeListener { _, value, fromUser ->
             val ms = value.toInt()
             tvDragHoldLabel.text = getString(R.string.label_drag_hold, ms)
             if (fromUser) {
                 prefs.dragHoldMs = ms
             }
+        }
+
+        toggleHapticMode.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (suppressListeners || !isChecked) return@addOnButtonCheckedListener
+            val mode = when (checkedId) {
+                R.id.btnHapticOff -> HapticMode.OFF
+                R.id.btnHapticOn -> HapticMode.ON
+                else -> HapticMode.CUSTOM
+            }
+            prefs.hapticMode = mode
+            btnHapticGear.isEnabled = mode == HapticMode.CUSTOM
+        }
+
+        btnHapticGear.setOnClickListener {
+            showCustomHapticsDialog()
+        }
+
+        btnEasyPreset.setOnClickListener {
+            showEasyPresetConfirmationDialog()
         }
 
         btnResetPosition.setOnClickListener {
@@ -311,22 +354,48 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderColorSelection(selected: HandleColor) {
-        val density = resources.displayMetrics.density
-        val selectedStrokePx = (3f * density).toInt()
-        val normalStrokePx = (1f * density).toInt()
-        val selectedColor = ContextCompat.getColor(this, R.color.accent_blue)
-        val normalColor = ContextCompat.getColor(this, R.color.status_stopped)
+    private fun updateShapeSpecificUi(shape: HandleShape) {
+        val isBall = shape == HandleShape.BALL
+        layoutFreeFloating.visibility = if (isBall) View.VISIBLE else View.GONE
+        layoutBallSlider.visibility = if (isBall) View.VISIBLE else View.GONE
+        layoutEdgeSliders.visibility = if (isBall) View.GONE else View.VISIBLE
+    }
 
-        fun applySwatch(btn: MaterialButton, isSelected: Boolean) {
-            btn.strokeWidth = if (isSelected) selectedStrokePx else normalStrokePx
-            btn.strokeColor = ColorStateList.valueOf(if (isSelected) selectedColor else normalColor)
+    private fun selectHandleColor(color: HandleColor) {
+        prefs.handleColor = color
+        updateColorSwatchSelection(color)
+        notifyServiceConfigChanged()
+    }
+
+    private fun updateColorSwatchSelection(selected: HandleColor) {
+        val strokePx = (3 * resources.displayMetrics.density).toInt()
+        val accentStroke = ContextCompat.getColorStateList(this, R.color.accent_cyan)
+        val buttons = mapOf(
+            HandleColor.LIGHT to btnColorLight,
+            HandleColor.DARK to btnColorDark,
+            HandleColor.CYAN to btnColorCyan,
+            HandleColor.AMBER to btnColorAmber
+        )
+        buttons.forEach { (color, btn) ->
+            val isSelected = color == selected
+            btn.text = if (isSelected) "✓" else ""
+            btn.strokeWidth = if (isSelected) strokePx else 1
+            btn.strokeColor = if (isSelected) accentStroke else null
         }
+    }
 
-        applySwatch(btnColorLight, selected == HandleColor.LIGHT)
-        applySwatch(btnColorDark, selected == HandleColor.DARK)
-        applySwatch(btnColorCyan, selected == HandleColor.CYAN)
-        applySwatch(btnColorAmber, selected == HandleColor.AMBER)
+    private fun showEasyPresetConfirmationDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.easy_preset_dialog_title)
+            .setMessage(R.string.easy_preset_dialog_message)
+            .setNegativeButton(R.string.btn_cancel, null)
+            .setPositiveButton(R.string.btn_apply) { _, _ ->
+                prefs.applyEasyHighContrastPreset()
+                populateControls()
+                notifyServiceConfigChanged()
+                Toast.makeText(this, R.string.toast_easy_preset_applied, Toast.LENGTH_SHORT).show()
+            }
+            .show()
     }
 
     private fun showCustomHapticsDialog() {

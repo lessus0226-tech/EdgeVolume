@@ -10,7 +10,6 @@ import android.graphics.Typeface
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -22,7 +21,7 @@ import io.github.edgevolume.data.PrefsRepository
 class TapToDockOverlayView(
     context: Context,
     private val prefs: PrefsRepository,
-    private val onTapToDock: (edge: EdgeSide, yRatio: Float) -> Unit,
+    private val onTapToDock: (edge: EdgeSide, xRatio: Float, yRatio: Float) -> Unit,
     private val onUseLastPosition: () -> Unit,
     private val onCancel: () -> Unit
 ) : FrameLayout(context) {
@@ -60,7 +59,13 @@ class TapToDockOverlayView(
         isFocusableInTouchMode = true
 
         val instructionView = TextView(context).apply {
-            text = context.getString(R.string.tap_to_dock_instruction)
+            text = context.getString(
+                if (prefs.isFreeFloatingActive()) {
+                    R.string.tap_to_dock_instruction_free
+                } else {
+                    R.string.tap_to_dock_instruction
+                }
+            )
             setTextColor(Color.WHITE)
             textSize = 16f
             gravity = Gravity.CENTER
@@ -140,12 +145,12 @@ class TapToDockOverlayView(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        // Faint Left & Right edge rails
-        val railWidth = 4f * density
-        canvas.drawRect(0f, h * 0.10f, railWidth, h * 0.88f, railPaint)
-        canvas.drawRect(w - railWidth, h * 0.10f, w, h * 0.88f, railPaint)
+        if (!prefs.isFreeFloatingActive()) {
+            val railWidth = 4f * density
+            canvas.drawRect(0f, h * 0.10f, railWidth, h * 0.88f, railPaint)
+            canvas.drawRect(w - railWidth, h * 0.10f, w, h * 0.88f, railPaint)
+        }
 
-        // Dashed/shaded "Keyboard Zone" (bottom 40%) visual guide in Portrait
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         if (!isLandscape) {
             val top60 = h * 0.60f
@@ -164,9 +169,10 @@ class TapToDockOverlayView(
         if (event.actionMasked == MotionEvent.ACTION_UP) {
             val w = width.toFloat().coerceAtLeast(1f)
             val h = height.toFloat().coerceAtLeast(1f)
+            val xRatio = (event.x / w).coerceIn(0f, 1f)
+            val yRatio = (event.y / h).coerceIn(0f, 1f)
             val edge = if (event.x < w / 2f) EdgeSide.LEFT else EdgeSide.RIGHT
-            val rawRatio = (event.y / h).coerceIn(0f, 1f)
-            onTapToDock(edge, rawRatio)
+            onTapToDock(edge, xRatio, yRatio)
             return true
         }
         return event.actionMasked == MotionEvent.ACTION_DOWN
